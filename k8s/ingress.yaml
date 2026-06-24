@@ -1,0 +1,32 @@
+apiVersion: networking.k8s.io/v1   # Ingress lives in the networking API group
+kind: Ingress                       # object type = Ingress (the front-door router)
+metadata:
+  name: app-ingress                 # name of this ingress object
+  annotations:
+    # tells the nginx controller to NOT rewrite the path — pass it through as-is
+    # (so /users/1 reaches user-service as /users/1).
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx           # which Ingress Controller handles this (nginx)
+  rules:
+    - host: myapp.local             # the domain this rule applies to
+                                    # (for local testing, map it in your hosts file)
+      http:
+        paths:
+          # ── rule 1: any URL starting with /users → user-service ──
+          - path: /users
+            pathType: Prefix        # "Prefix" = match /users, /users/1, /users/anything
+            backend:
+              service:
+                name: user-service  # 👈 the Service name to forward to
+                port:
+                  number: 4001      # the Service's port
+
+          # ── rule 2: any URL starting with /pay → payment-service ──
+          - path: /pay
+            pathType: Prefix
+            backend:
+              service:
+                name: payment-service
+                port:
+                  number: 4004

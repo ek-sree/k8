@@ -219,6 +219,77 @@ That's why payment can always reach `http://user-service:4001`.
 
 ---
 
+# PART 4 — Ingress (one front door for all services)
+
+Instead of ugly NodePort URLs (`<node-ip>:30040`), Ingress gives ONE entry point
+that routes by URL path:  `/users → user-service`, `/pay → payment-service`.
+
+## Step 1 — enable the Ingress Controller (one-time)
+The Ingress YAML is just *rules*; a controller enforces them.
+```bash
+# minikube:
+minikube addons enable ingress
+# kind: install nginx ingress (see kind docs)
+# killercoda: the nginx ingress controller is usually already available
+```
+
+## Step 2 — make services internal (best practice with Ingress)
+With a front door, services don't need NodePort anymore — switch payment-service's
+`type: NodePort` back to `type: ClusterIP` (optional; NodePort still works).
+
+## Step 3 — apply the ingress
+```bash
+kubectl apply -f k8s/ingress.yaml
+kubectl get ingress           # shows the ingress + its address
+```
+
+## Step 4 — point the domain at the cluster (local only)
+Add this line to your hosts file (`C:\Windows\System32\drivers\etc\hosts` on Windows):
+```
+<ingress-ip>   myapp.local
+```
+(`<ingress-ip>` comes from `kubectl get ingress`. On minikube use `minikube ip`.)
+
+## Step 5 — call through the front door 🎉
+```bash
+curl http://myapp.local/users/1     # → routed to user-service
+curl http://myapp.local/pay/1       # → routed to payment-service
+```
+Same domain, different paths, no ugly ports. That's Ingress.
+
+## Every Ingress line explained
+```yaml
+apiVersion: networking.k8s.io/v1   # API group for Ingress
+kind: Ingress                       # object type: the URL router / front door
+metadata:
+  name: app-ingress
+spec:
+  ingressClassName: nginx           # which controller enforces these rules
+  rules:
+    - host: myapp.local             # apply these rules for this domain
+      http:
+        paths:
+          - path: /users            # URLs starting with /users...
+            pathType: Prefix        # ...match /users, /users/1, etc.
+            backend:
+              service:
+                name: user-service  # ...go to this Service
+                port: { number: 4001 }
+          - path: /pay              # URLs starting with /pay...
+            pathType: Prefix
+            backend:
+              service:
+                name: payment-service   # ...go to this Service
+                port: { number: 4004 }
+```
+
+**The 4 networking pieces, zoomed out:**
+```
+internet → Ingress → Service → Pods
+            (URL      (stable   (your
+            router)   address)  app)
+```
+
 # Useful kubectl commands
 ```bash
 kubectl get pods                     # list pods + status
