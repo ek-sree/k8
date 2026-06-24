@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  labels:
+    app: payment-service
+spec:
+  replicas: 2                  # 2 copies of payment-service
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      containers:
+        - name: payment-service
+          image: payment-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 4004
+          envFrom:
+            - configMapRef:
+                name: payment-config     # 👈 NON-secret env: PORT, SERVICE_NAME, USER_URL
+            - secretRef:
+                name: payment-secret     # 👈 SECRET env: JWT_SECRET (sensitive)
+          # Both become normal env vars in the pod. The app reads them the same
+          # way (process.env.X) — it can't tell which came from where.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4004
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4004
+            initialDelaySeconds: 5
+            periodSeconds: 10

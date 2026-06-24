@@ -1,0 +1,37 @@
+apiVersion: apps/v1            # Deployments live in the "apps/v1" API group
+kind: Deployment               # object type = Deployment (manages a set of pods)
+metadata:
+  name: user-service           # name of THIS deployment
+  labels:
+    app: user-service          # a tag on the deployment object itself
+spec:                          # the desired state we want K8s to maintain
+  replicas: 2                  # run 2 identical pods (copies) of this service
+  selector:                    # how this deployment finds the pods it owns
+    matchLabels:
+      app: user-service        # it manages pods that have label app=user-service
+  template:                    # the BLUEPRINT for each pod it creates
+    metadata:
+      labels:
+        app: user-service      # pods get this label (MUST match selector + Service)
+    spec:
+      containers:              # the container(s) inside each pod
+        - name: user-service   # name of the container
+          image: user-service:1.0.0   # the IMAGE to run (built from Dockerfile)
+          imagePullPolicy: IfNotPresent  # use local image if present (good for kind/minikube)
+          ports:
+            - containerPort: 4001        # the port the app listens on inside the container
+          envFrom:             # load env vars from a ConfigMap
+            - configMapRef:
+                name: user-config        # 👈 pulls PORT, SERVICE_NAME from that ConfigMap
+          readinessProbe:      # K8s won't send traffic to the pod until this passes
+            httpGet:
+              path: /health    # it calls GET /health
+              port: 4001
+            initialDelaySeconds: 2       # wait 2s before first check
+            periodSeconds: 5             # then check every 5s
+          livenessProbe:       # if this fails, K8s RESTARTS the pod (self-healing)
+            httpGet:
+              path: /health
+              port: 4001
+            initialDelaySeconds: 5
+            periodSeconds: 10

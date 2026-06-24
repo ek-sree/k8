@@ -1,0 +1,13 @@
+apiVersion: v1                 # Service is in the core "v1" API group
+kind: Service                  # object type = Service (stable address + load balancer)
+metadata:
+  name: user-service           #  THIS name becomes the hostname other services call
+                               #    (payment uses http://user-service:4001)
+spec:
+  type: ClusterIP              # INTERNAL only — reachable inside the cluster, not from outside.
+                               # Correct for user-service: only payment talks to it.
+  selector:
+    app: user-service          # send traffic to every pod labeled app=user-service
+  ports:
+    - port: 4001               # the port the Service exposes (inside cluster)
+      targetPort: 4001         # the container port to forward to

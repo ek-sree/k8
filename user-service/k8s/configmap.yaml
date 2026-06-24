@@ -1,0 +1,7 @@
+apiVersion: v1                 # which K8s API version this object uses
+kind: ConfigMap                # object type = ConfigMap (non-secret env values)
+metadata:                      # info that identifies this object
+  name: user-config            # the name we'll reference from the Deployment
+data:                          # the actual key/value env vars
+  PORT: "4001"                 # user-service listens on this port
+  SERVICE_NAME: "user-service" # shown in logs/response

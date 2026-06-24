@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-config
+data:
+  PORT: "4004"
+  SERVICE_NAME: "payment-service"
+  # 👇 service NAME of user-service (NOT localhost) because inside the cluster
+  #    pods reach each other through Services by name.
+  USER_URL: "http://user-service:4001"

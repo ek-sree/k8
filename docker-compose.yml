@@ -1,0 +1,22 @@
+# Run BOTH services together on your laptop (full Docker).
+# Inside Docker they talk by SERVICE NAME, not localhost.
+services:
+  user-service:
+    build: ./user-service
+    ports:
+      - "4001:4001"            # expose to your laptop for testing
+    environment:
+      - PORT=4001
+      - SERVICE_NAME=user-service
+
+  payment-service:
+    build: ./payment-service
+    ports:
+      - "4004:4004"
+    environment:
+      - PORT=4004
+      - SERVICE_NAME=payment-service
+      - USER_URL=http://user-service:4001   # 👈 service NAME (they're on same docker network)
+      - JWT_SECRET=mySuperSecretJwtKey_change_me  # 🔒 in compose, secrets are just env too
+    depends_on:
+      - user-service
